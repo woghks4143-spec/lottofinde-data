@@ -1,0 +1,173 @@
+{
+  "round": 1253,
+  "date": "2026-12-05",
+  "nums": [
+    6,
+    12,
+    16,
+    20,
+    32,
+    41
+  ],
+  "bonus": 18,
+  "firstWinAmount": 1681434985,
+  "firstWinners": 16,
+  "totalSales": 115131506000,
+  "prizes": {
+    "first": {
+      "amount": 1681434985,
+      "winners": 16
+    },
+    "second": {
+      "amount": 50380075,
+      "winners": 89
+    },
+    "third": {
+      "amount": 1180265,
+      "winners": 3799
+    },
+    "fourth": {
+      "amount": 50000,
+      "winners": 167446
+    },
+    "fifth": {
+      "amount": 5000,
+      "winners": 2664568
+    }
+  },
+  "methodCounts": {
+    "auto": 9,
+    "manual": 6,
+    "mixed": 1
+  },
+  "topStores": [
+    {
+      "rank": 1,
+      "name": "일등명당로또방",
+      "address": "서울 성북구 화랑로 61 1층 2호(하월곡동)",
+      "method": "manual",
+      "lat": 37.602642,
+      "lng": 127.03919
+    },
+    {
+      "rank": 1,
+      "name": "한삼인 홍제역점",
+      "address": "서울 서대문구 통일로 457",
+      "method": "manual",
+      "lat": 37.589207,
+      "lng": 126.94324
+    },
+    {
+      "rank": 1,
+      "name": "로또박사",
+      "address": "서울 서대문구 통일로 169",
+      "method": "auto",
+      "lat": 37.56894,
+      "lng": 126.96337
+    },
+    {
+      "rank": 1,
+      "name": "스파",
+      "address": "서울 노원구 동일로 1493 주공10단지종합상가111",
+      "method": "auto",
+      "lat": 37.66167,
+      "lng": 127.05789
+    },
+    {
+      "rank": 1,
+      "name": "원바이원",
+      "address": "부산 중구 흑교로 18",
+      "method": "auto",
+      "lat": 35.10113,
+      "lng": 129.02531
+    },
+    {
+      "rank": 1,
+      "name": "광땡복권",
+      "address": "부산 동구 초량중로 72",
+      "method": "auto",
+      "lat": 35.118168,
+      "lng": 129.03902
+    },
+    {
+      "rank": 1,
+      "name": "대박나라",
+      "address": "전남광주 광산구 월곡산정로 7 1층",
+      "method": "auto",
+      "lat": 35.166794,
+      "lng": 126.80292
+    },
+    {
+      "rank": 1,
+      "name": "정부청사복권",
+      "address": "대전 서구 대덕대로 325 스타게이트씨네몰1층1호",
+      "method": "auto",
+      "lat": 36.361916,
+      "lng": 127.37892
+    },
+    {
+      "rank": 1,
+      "name": "이마트24울산삼산본동점",
+      "address": "울산 남구 돋질로 445",
+      "method": "manual",
+      "lat": 35.542732,
+      "lng": 129.35352
+    },
+    {
+      "rank": 1,
+      "name": "로또24시편의점",
+      "address": "경기 안산시 단원구 달미로 85 1층101호",
+      "method": "manual",
+      "lat": 37.343468,
+      "lng": 126.81496
+    },
+    {
+      "rank": 1,
+      "name": "바로전산",
+      "address": "경기 광명시 오리로 1000 (광명동)",
+      "method": "auto",
+      "lat": 37.48021,
+      "lng": 126.85236
+    },
+    {
+      "rank": 1,
+      "name": "유천복권방",
+      "address": "강원 강릉시 선수촌로 79-29 104호",
+      "method": "mixed",
+      "lat": 37.75775,
+      "lng": 128.86694
+    },
+    {
+      "rank": 1,
+      "name": "시민슈퍼",
+      "address": "충남 서산시 문화로 51 102호",
+      "method": "manual",
+      "lat": 36.78567,
+      "lng": 126.44793
+    },
+    {
+      "rank": 1,
+      "name": "흥건슈퍼",
+      "address": "전북 전주시 완산구 거마평로 25 흥건슈퍼",
+      "method": "auto",
+      "lat": 35.794403,
+      "lng": 127.11578
+    },
+    {
+      "rank": 1,
+      "name": "불국사명당복권",
+      "address": "경북 경주시 산업로 3033",
+      "method": "manual",
+      "lat": 35.77651,
+      "lng": 129.29816
+    },
+    {
+      "rank": 1,
+      "name": "함안 복권방",
+      "address": "경남 함안군 함안대로 552 1층",
+      "method": "auto",
+      "lat": 35.275864,
+      "lng": 128.40575
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "round": 1255,
+  "date": "2026-12-19",
+  "nums": [
+    4,
+    14,
+    16,
+    23,
+    31,
+    45
+  ],
+  "bonus": 27,
+  "firstWinAmount": 2038660849,
+  "firstWinners": 14,
+  "totalSales": 118753945000,
+  "prizes": {
+    "first": {
+      "amount": 2038660849,
+      "winners": 14
+    },
+    "second": {
+      "amount": 65162676,
+      "winners": 73
+    },
+    "third": {
+      "amount": 1456484,
+      "winners": 3266
+    },
+    "fourth": {
+      "amount": 50000,
+      "winners": 165982
+    },
+    "fifth": {
+      "amount": 5000,
+      "winners": 2604574
+    }
+  },
+  "methodCounts": {
+    "auto": 10,
+    "manual": 4,
+    "mixed": 0
+  },
+  "topStores": [
+    {
+      "rank": 1,
+      "name": "신문가판점",
+      "address": "서울 용산구 한강대로 277-3 가판",
+      "method": "manual",
+      "lat": 37.543007,
+      "lng": 126.97237
+    },
+    {
+      "rank": 1,
+      "name": "강서스포츠",
+      "address": "서울 강서구 곰달래로 156-1",
+      "method": "manual",
+      "lat": 37.53069,
+      "lng": 126.85026
+    },
+    {
+      "rank": 1,
+      "name": "삼월쇼핑",
+      "address": "부산 부산진구 가야대로784번길 33",
+      "method": "auto",
+      "lat": 35.155952,
+      "lng": 129.05733
+    },
+    {
+      "rank": 1,
+      "name": "부일카서비스",
+      "address": "부산 동구 자성로133번길 35",
+      "method": "auto",
+      "lat": 35.140057,
+      "lng": 129.06305
+    },
+    {
+      "rank": 1,
+      "name": "대박천하마트",
+      "address": "인천 부평구 굴포로 48",
+      "method": "auto",
+      "lat": 37.511578,
+      "lng": 126.7263
+    },
+    {
+      "rank": 1,
+      "name": "다온대박복권방",
+      "address": "대전 서구 계룡로 357",
+      "method": "manual",
+      "lat": 36.353455,
+      "lng": 127.36875
+    },
+    {
+      "rank": 1,
+      "name": "동성슈퍼",
+      "address": "울산 울주군 북문1길 7 101호",
+      "method": "auto",
+      "lat": 35.57095,
+      "lng": 129.12039
+    },
+    {
+      "rank": 1,
+      "name": "럭키복권",
+      "address": "경기 평택시 서동대로 1207 1층",
+      "method": "auto",
+      "lat": 36.98565,
+      "lng": 126.88721
+    },
+    {
+      "rank": 1,
+      "name": "파주조인",
+      "address": "경기 파주시 혜음로 1138-1 101호",
+      "method": "auto",
+      "lat": 37.782887,
+      "lng": 126.84666
+    },
+    {
+      "rank": 1,
+      "name": "로또 복권방",
+      "address": "경기 양주시 칠봉산로 195-7 102호(봉양동)",
+      "method": "auto",
+      "lat": 37.851795,
+      "lng": 127.0775
+    },
+    {
+      "rank": 1,
+      "name": "휴먼복권방",
+      "address": "경기 안산시 단원구 당곡로 9 진양빌딩103호",
+      "method": "auto",
+      "lat": 37.31799,
+      "lng": 126.83291
+    },
+    {
+      "rank": 1,
+      "name": "팡팡복권마트.잡화슈퍼",
+      "address": "전북 전주시 덕진구 가리내로 26",
+      "method": "manual",
+      "lat": 35.83439,
+      "lng": 127.13328
+    },
+    {
+      "rank": 1,
+      "name": "월드복권방",
+      "address": "전북 익산시 서동로 59",
+      "method": "auto",
+      "lat": 35.932415,
+      "lng": 126.95849
+    },
+    {
+      "rank": 1,
+      "name": "복권판매 하양시장점",
+      "address": "경북 경산시 대학로 1536",
+      "method": "auto",
+      "lat": 35.91489,
+      "lng": 128.82047
+    }
+  ]
+}

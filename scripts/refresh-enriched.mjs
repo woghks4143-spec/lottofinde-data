@@ -4,6 +4,7 @@
  *
  * 이 저장소 루트에서 실행:
  *   node scripts/refresh-enriched.mjs                  새 회차 채우기
+ *   node scripts/refresh-enriched.mjs --wait           추첨 직전이면 결과가 나올 때까지 기다렸다가 채우기
  *   node scripts/refresh-enriched.mjs --verify=1255    저장된 회차와 두 출처를 견주기만 하고 쓰지 않음
  */
 import fs from 'node:fs';
@@ -18,7 +19,13 @@ const FIRST_DRAW = Date.UTC(2002, 11, 7, 20, 35) - 9 * 3600_000; // 토 20:35 KS
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
 const LATE_AFTER = 90 * 60_000; // 추첨 뒤 이만큼 지나도 없으면 실패로 끝내 알림이 가게 한다
-const LOOK_BACK = 5;            // 최근 이만큼은 빠진 회차·빈 판매점을 다시 채운다
+const LOOK_BACK = 5;            // 최근 이만큼은 빠진 회차·덜 찬 판매점을 다시 채운다
+
+// --wait: GitHub 예약 실행은 보통 3~8시간 늦게 시작한다. 그래서 일찍 예약해 두고, 추첨 전에 시작되면 기다린다.
+const WAIT_BEFORE = 3 * 3600_000;  // 추첨 이만큼 전부터만 기다린다(더 이르면 그냥 끝냄)
+const FIRST_TRY = 10 * 60_000;     // 추첨 뒤 첫 확인
+const STORES_BY = 45 * 60_000;     // 판매점 목록은 이때까지만 기다린다
+const POLL = 3 * 60_000;
 
 const METHOD = { 자동: 'auto', 수동: 'manual', 반자동: 'mixed' };
 
@@ -114,6 +121,8 @@ async function load(n) {
 
 const fileOf = (n) => path.join(ENR, `${n}.json`);
 const read = (n) => JSON.parse(fs.readFileSync(fileOf(n), 'utf8'));
+const complete = (r) => (r.topStores?.length ?? 0) >= (r.firstWinners ?? 1);
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const save = (n, r) => fs.writeFileSync(fileOf(n), JSON.stringify(r, null, 2));
 
 async function verify(n) {
@@ -136,31 +145,41 @@ async function refresh() {
   const idxPath = path.join(ENR, 'index.json');
   const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
   const set = new Set(idx.rounds);
+  const wait = process.argv.includes('--wait');
+  const next = lastDrawn() + 1;
+  if (wait && drawnAt(next) - Date.now() <= WAIT_BEFORE) {
+    console.log(`${next}회차 추첨을 기다립니다.`);
+    await sleep(drawnAt(next) + FIRST_TRY - Date.now());
+  }
   const last = lastDrawn();
   const late = [];
-  let changed = 0;
+  const changed = new Set();
 
   for (let n = Math.min(Math.max(...set) + 1, last - LOOK_BACK + 1); n <= last; n++) {
-    const have = set.has(n) && fs.existsSync(fileOf(n));
-    if (have && read(n).topStores?.length) continue;
-    const got = await load(n);
-    if (!got) {
-      if (!have && Date.now() - drawnAt(n) > LATE_AFTER) late.push(n);
-      continue;
+    let old = set.has(n) && fs.existsSync(fileOf(n)) ? read(n) : null;
+    const since = () => Date.now() - drawnAt(n);
+    while (!old || !complete(old)) {
+      const got = await load(n);
+      if (got && (!old || got.r.topStores.length > old.topStores.length)) {
+        old = got.r;
+        save(n, old);
+        set.add(n);
+        changed.add(n);
+        console.log(`::notice title=${n}회차 저장(${got.name})::${old.nums.join(', ')} + ${old.bonus}, 1등 판매점 ${old.topStores.length}곳`);
+        continue;
+      }
+      if (!wait || since() > (old ? STORES_BY : LATE_AFTER)) break;
+      await sleep(POLL);
     }
-    if (have && !got.r.topStores.length) continue; // 판매점이 아직도 비어 있으면 그대로 둔다
-    save(n, got.r);
-    set.add(n);
-    changed++;
-    console.log(`::notice title=${n}회차 저장(${got.name})::${got.r.nums.join(', ')} + ${got.r.bonus}, 1등 판매점 ${got.r.topStores.length}곳`);
+    if (!old && since() > LATE_AFTER) late.push(n);
   }
 
-  if (changed) {
+  if (changed.size) {
     idx.rounds = [...set].sort((a, b) => b - a);
     idx.updatedAt = new Date().toISOString();
     idx.source = 'dhlottery official, smok95/lotto mirror';
     fs.writeFileSync(idxPath, JSON.stringify(idx));
-    console.log(`갱신 완료: ${changed}개 (최신 ${idx.rounds[0]})`);
+    console.log(`갱신 완료: ${changed.size}개 (최신 ${idx.rounds[0]})`);
   } else {
     console.log('새 회차 없음.');
   }

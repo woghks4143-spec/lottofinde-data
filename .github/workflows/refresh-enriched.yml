@@ -6,15 +6,22 @@ name: Refresh Winning Numbers
 on:
   push:                       # 받는 프로그램을 고치면 GitHub 서버에서 바로 시험
     paths: ['scripts/refresh-enriched.mjs', '.github/workflows/refresh-enriched.yml']
+  # GitHub 예약 실행은 3~8시간씩 늦게 시작한다(2026년 9~12월 기록). 그래서 낮부터 나눠 예약하고,
+  # 추첨 3시간 안에 시작되면 결과가 나올 때까지 기다렸다가 저장한다(--wait).
   schedule:
+    - cron: '37 5 * * 6'    # 토 14:37 KST
+    - cron: '7 7 * * 6'     # 토 16:07 KST
+    - cron: '37 8 * * 6'    # 토 17:37 KST
+    - cron: '7 11 * * 6'    # 토 20:07 KST
     - cron: '30 13 * * 6'   # 토 22:30 KST
-    - cron: '30 15 * * 6'   # 토 00:30 KST (일요일 새벽, 미러 지연 대비)
+    - cron: '30 15 * * 6'   # 일 00:30 KST
     - cron: '0 1 * * 0'     # 일 10:00 KST (최종 보충)
   workflow_dispatch:          # 웹에서 수동 실행도 가능
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     permissions:
       contents: write
     steps:
@@ -29,7 +36,7 @@ jobs:
         run: node scripts/refresh-enriched.mjs --verify=1255
 
       - name: Refresh enriched
-        run: node scripts/refresh-enriched.mjs
+        run: node scripts/refresh-enriched.mjs --wait
 
       - name: Commit and push
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
@@ -41,5 +48,7 @@ jobs:
             echo "변경 없음."
           else
             git commit -m "auto: 당첨번호 갱신 $(date -u +%Y-%m-%d)"
+            # 겹쳐 돈 다른 실행이 먼저 올렸으면 그 위에 얹는다
+            git pull --rebase -X theirs
             git push
           fi

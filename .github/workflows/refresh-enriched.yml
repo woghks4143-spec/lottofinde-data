@@ -1,8 +1,11 @@
 name: Refresh Winning Numbers
 
-# 로또 추첨(토 20:45 KST) 이후 당첨번호 자동 갱신.
-# smok95 공개 미러에서 보충 — 알고리즘/비공개 요소 없음.
+# 로또 추첨(토 20:35 KST) 이후 당첨번호 자동 갱신.
+# 1순위 동행복권 공식 사이트, 안 되면 smok95 공개 미러. 알고리즘/비공개 요소 없음.
+# 추첨이 끝났는데 어디에서도 못 받으면 실행이 실패로 끝나 GitHub이 메일로 알린다.
 on:
+  push:                       # 받는 프로그램을 고치면 GitHub 서버에서 바로 시험
+    paths: ['scripts/refresh-enriched.mjs', '.github/workflows/refresh-enriched.yml']
   schedule:
     - cron: '30 13 * * 6'   # 토 22:30 KST
     - cron: '30 15 * * 6'   # 토 00:30 KST (일요일 새벽, 미러 지연 대비)
@@ -21,10 +24,15 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Refresh enriched from mirror
+      - name: Compare a saved round (test only)
+        if: github.event_name == 'push'
+        run: node scripts/refresh-enriched.mjs --verify=1255
+
+      - name: Refresh enriched
         run: node scripts/refresh-enriched.mjs
 
       - name: Commit and push
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"

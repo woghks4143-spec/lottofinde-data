@@ -15,13 +15,13 @@ on:
     - cron: '7 11 * * 6'    # 토 20:07 KST
     - cron: '30 13 * * 6'   # 토 22:30 KST
     - cron: '30 15 * * 6'   # 일 00:30 KST
-    - cron: '0 1 * * 0'     # 일 10:00 KST (최종 보충)
+    - cron: '0 1 * * *'     # 매일 10:00 KST (추첨이 다른 날로 옮겨졌거나 판매점이 덜 찼을 때 보충)
   workflow_dispatch:          # 웹에서 수동 실행도 가능
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     permissions:
       contents: write
     steps:

@@ -22,9 +22,13 @@ const LATE_AFTER = 90 * 60_000; // 추첨 뒤 이만큼 지나도 없으면 실�
 const LOOK_BACK = 5;            // 최근 이만큼은 빠진 회차·덜 찬 판매점을 다시 채운다
 
 // --wait: GitHub 예약 실행은 보통 3~8시간 늦게 시작한다. 그래서 일찍 예약해 두고, 추첨 전에 시작되면 기다린다.
-const WAIT_BEFORE = 3 * 3600_000;  // 추첨 이만큼 전부터만 기다린다(더 이르면 그냥 끝냄)
-const FIRST_TRY = 10 * 60_000;     // 추첨 뒤 첫 확인
-const STORES_BY = 45 * 60_000;     // 판매점 목록은 이때까지만 기다린다
+// 추첨 시각은 중계방송 때문에 바뀔 수 있다(1214회차는 밤 10시 30분쯤 추첨). 정해진 시각만 믿지 않고 앞뒤로 넉넉히 본다.
+const PEEK_BEFORE = 2 * DAY;         // 추첨이 앞당겨졌을 수 있어 이만큼 전부터 다음 회차도 한 번 물어본다
+const WAIT_BEFORE = 3 * 3600_000;    // 원래 시각 이만큼 전부터 기다린다(더 이르면 한 번만 보고 끝냄)
+const WAIT_AFTER = 4.5 * 3600_000;   // 원래 시각 이만큼 뒤까지 계속 확인한다
+const RUN_LIMIT = 5.6 * 3600_000;    // GitHub 한 번 실행 한도(6시간) 안에서 스스로 끝낸다
+const STORES_WAIT = 20 * 60_000;     // 번호를 받은 뒤 판매점 목록은 이만큼만 더 기다린다
+const POLL_EARLY = 15 * 60_000;
 const POLL = 3 * 60_000;
 
 const METHOD = { 자동: 'auto', 수동: 'manual', 반자동: 'mixed' };
@@ -99,7 +103,9 @@ async function fromMirror(n) {
 /** 이상한 값이면 이유를 돌려준다. 당첨금 집계 전이면 저장하지 않고 다음 실행에 맡긴다. */
 function problem(r, n) {
   if (r.round !== n) return '회차가 다름';
-  if (r.date !== drawDate(n)) return `추첨일이 다름(${r.date})`;
+  // 추첨이 다른 날로 옮겨질 수 있어 앞뒤 6일까지 받는다. 아직 오지 않은 날짜는 받지 않는다.
+  const day = Date.parse(r.date);
+  if (!(Math.abs(day - Date.parse(drawDate(n))) <= 6 * DAY) || day > Date.now() + 9 * 3600_000) return `추첨일이 이상함(${r.date})`;
   const all = [...r.nums, r.bonus];
   if (all.length !== 7 || new Set(all).size !== 7) return '번호 개수가 안 맞음';
   if (!all.every((v) => Number.isInteger(v) && v >= 1 && v <= 45)) return '번호가 1~45 밖';
@@ -146,32 +152,37 @@ async function refresh() {
   const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
   const set = new Set(idx.rounds);
   const wait = process.argv.includes('--wait');
-  const next = lastDrawn() + 1;
-  if (wait && drawnAt(next) - Date.now() <= WAIT_BEFORE) {
-    console.log(`${next}회차 추첨을 기다립니다.`);
-    await sleep(drawnAt(next) + FIRST_TRY - Date.now());
-  }
+  const started = Date.now();
   const last = lastDrawn();
+  const to = drawnAt(last + 1) - started <= PEEK_BEFORE ? last + 1 : last;
   const late = [];
   const changed = new Set();
 
-  for (let n = Math.min(Math.max(...set) + 1, last - LOOK_BACK + 1); n <= last; n++) {
+  for (let n = Math.min(Math.max(...set) + 1, last - LOOK_BACK + 1); n <= to; n++) {
     let old = set.has(n) && fs.existsSync(fileOf(n)) ? read(n) : null;
-    const since = () => Date.now() - drawnAt(n);
+    let gotAt = null; // 이번 실행에서 번호를 받은 시각
     while (!old || !complete(old)) {
       const got = await load(n);
       if (got && (!old || got.r.topStores.length > old.topStores.length)) {
+        if (!old) gotAt = Date.now();
         old = got.r;
+        // 판매점이 비어 있으면 자동·수동 수도 비워 둔다. 앱은 이 칸이 비어 있어야 나중에 다시 받아 간다.
+        if (!complete(old) && !old.topStores.length) delete old.methodCounts;
         save(n, old);
         set.add(n);
         changed.add(n);
         console.log(`::notice title=${n}회차 저장(${got.name})::${old.nums.join(', ')} + ${old.bonus}, 1등 판매점 ${old.topStores.length}곳`);
+        if (old.date !== drawDate(n)) console.log(`::warning title=${n}회차 추첨일이 평소와 다름::${old.date}`);
         continue;
       }
-      if (!wait || since() > (old ? STORES_BY : LATE_AFTER)) break;
-      await sleep(POLL);
+      const now = Date.now();
+      const keep = old
+        ? gotAt !== null && now - gotAt < STORES_WAIT
+        : drawnAt(n) - now <= WAIT_BEFORE && now - drawnAt(n) < WAIT_AFTER;
+      if (!wait || !keep || now - started > RUN_LIMIT) break;
+      await sleep(now < drawnAt(n) ? Math.min(POLL_EARLY, drawnAt(n) - now) : POLL);
     }
-    if (!old && since() > LATE_AFTER) late.push(n);
+    if (!old && Date.now() - drawnAt(n) > LATE_AFTER) late.push(n);
   }
 
   if (changed.size) {

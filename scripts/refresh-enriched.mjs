@@ -2,13 +2,17 @@
  * 당첨번호(enriched) 자동 갱신: GitHub Actions에서 매주 실행.
  * 1순위 동행복권 공식 사이트, 안 되면 2순위 smok95 공개 미러. 알고리즘/비공개 요소 없음.
  *
+ * 추첨 날은 번호(20:41쯤) → 당첨금(20:49쯤) → 1등 판매점(21:00쯤) 차례로 올라온다. 나오는 대로 바로 저장한다.
+ *
  * 이 저장소 루트에서 실행:
  *   node scripts/refresh-enriched.mjs                  새 회차 채우기
  *   node scripts/refresh-enriched.mjs --wait           추첨 직전이면 결과가 나올 때까지 기다렸다가 채우기
+ *   node scripts/refresh-enriched.mjs --wait --publish 저장할 때마다 바로 커밋하고 올리기 (GitHub Actions 전용)
  *   node scripts/refresh-enriched.mjs --verify=1255    저장된 회차와 두 출처를 견주기만 하고 쓰지 않음
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const ENR = path.join(process.cwd(), 'data', 'enriched');
 const OFFICIAL = 'https://www.dhlottery.co.kr';
@@ -27,9 +31,9 @@ const PEEK_BEFORE = 2 * DAY;         // 추첨이 앞당겨졌을 수 있어 이
 const WAIT_BEFORE = 3 * 3600_000;    // 원래 시각 이만큼 전부터 기다린다(더 이르면 한 번만 보고 끝냄)
 const WAIT_AFTER = 4.5 * 3600_000;   // 원래 시각 이만큼 뒤까지 계속 확인한다
 const RUN_LIMIT = 5.6 * 3600_000;    // GitHub 한 번 실행 한도(6시간) 안에서 스스로 끝낸다
-const STORES_WAIT = 20 * 60_000;     // 번호를 받은 뒤 판매점 목록은 이만큼만 더 기다린다
-const POLL_EARLY = 15 * 60_000;
-const POLL = 3 * 60_000;
+const STAGE_WAIT = 40 * 60_000;      // 번호나 당첨금을 받은 뒤 다음 자료를 이만큼 더 기다린다
+const POLL_EARLY = 5 * 60_000;
+const POLL = 60_000;
 
 const METHOD = { 자동: 'auto', 수동: 'manual', 반자동: 'mixed' };
 
@@ -54,7 +58,8 @@ async function fromOfficial(n) {
   const main = await getJson(`${OFFICIAL}/lt645/selectPstLt645Info.do?srchLtEpsd=${n}`);
   const m = main?.data?.list?.find((x) => x.ltEpsd === n);
   if (!m) return null;
-  const shops = await getJson(`${OFFICIAL}/wnprchsplcsrch/selectLtWnShp.do?srchWnShpRnk=1&srchLtEpsd=${n}&srchShpLctn=`);
+  // 당첨금이 나온 뒤에야 판매점이 올라온다
+  const shops = m.rnk5WnNope > 0 && await getJson(`${OFFICIAL}/wnprchsplcsrch/selectLtWnShp.do?srchWnShpRnk=1&srchLtEpsd=${n}&srchShpLctn=`);
   const prize = (k) => ({ amount: m[`rnk${k}WnAmt`], winners: m[`rnk${k}WnNope`] });
   return {
     round: n,
@@ -100,7 +105,26 @@ async function fromMirror(n) {
   };
 }
 
-/** 이상한 값이면 이유를 돌려준다. 당첨금 집계 전이면 저장하지 않고 다음 실행에 맡긴다. */
+/** 어디까지 나왔나: 0 없음, 1 번호, 2 당첨금, 3 판매점까지 */
+function levelOf(r) {
+  if (!r) return 0;
+  if (!(r.prizes?.fifth?.winners > 0)) return 1;
+  return r.methodCounts && (r.topStores?.length ?? 0) >= (r.firstWinners ?? 0) ? 3 : 2;
+}
+const STAGE = ['', '번호', '당첨금', '1등 판매점'];
+
+/** 아직 안 나온 칸은 비워 둔다. 앱은 methodCounts가 비어 있어야 나중에 다시 받아 간다. */
+function settle(r, n) {
+  if (levelOf(r) === 1) return { round: r.round, date: r.date, nums: r.nums, bonus: r.bonus, topStores: [] };
+  // 하루가 지나도 판매점이 몇 곳 모자라면(578·634회차처럼) 있는 만큼 저장한다
+  if (levelOf(r) === 2 && !(r.topStores.length && Date.now() - drawnAt(n) > DAY)) {
+    const { methodCounts, ...rest } = r;
+    return { ...rest, topStores: [] };
+  }
+  return r;
+}
+
+/** 이상한 값이면 이유를 돌려준다. */
 function problem(r, n) {
   if (r.round !== n) return '회차가 다름';
   // 추첨이 다른 날로 옮겨질 수 있어 앞뒤 6일까지 받는다. 아직 오지 않은 날짜는 받지 않는다.
@@ -109,7 +133,6 @@ function problem(r, n) {
   const all = [...r.nums, r.bonus];
   if (all.length !== 7 || new Set(all).size !== 7) return '번호 개수가 안 맞음';
   if (!all.every((v) => Number.isInteger(v) && v >= 1 && v <= 45)) return '번호가 1~45 밖';
-  if (!(r.prizes.fifth?.winners > 0)) return '당첨금 집계 전';
   return null;
 }
 
@@ -120,16 +143,58 @@ async function load(n) {
     if (!r) { console.log(`  ${n}회차 ${name}: 자료 없음`); continue; }
     const bad = problem(r, n);
     if (bad) { console.log(`  ${n}회차 ${name}: ${bad}`); continue; }
-    return { name, r };
+    return { name, r: settle(r, n) };
   }
   return null;
 }
 
 const fileOf = (n) => path.join(ENR, `${n}.json`);
 const read = (n) => JSON.parse(fs.readFileSync(fileOf(n), 'utf8'));
-const complete = (r) => (r.topStores?.length ?? 0) >= (r.firstWinners ?? 1);
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const save = (n, r) => fs.writeFileSync(fileOf(n), JSON.stringify(r, null, 2));
+const IDX = path.join(ENR, 'index.json');
+const readIndex = () => JSON.parse(fs.readFileSync(IDX, 'utf8'));
+const kst = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(11, 16);
+
+function save(n, r) {
+  fs.writeFileSync(fileOf(n), JSON.stringify(r, null, 2));
+  const idx = readIndex();
+  idx.rounds = [...new Set([...idx.rounds, n])].sort((a, b) => b - a);
+  idx.updatedAt = new Date().toISOString();
+  idx.source = 'dhlottery official, smok95/lotto mirror';
+  fs.writeFileSync(IDX, JSON.stringify(idx));
+}
+
+const have = (n) => (fs.existsSync(fileOf(n)) && readIndex().rounds.includes(n) ? read(n) : null);
+
+/** 더 많이 나온 자료인지. 판매점이 끝내 모자란 회차는 한 곳이라도 늘면 새로 저장한다. */
+const isBetter = (r, old) => levelOf(r) > levelOf(old)
+  || (levelOf(r) === levelOf(old) && (r.topStores?.length ?? 0) > (old?.topStores?.length ?? 0));
+
+// --publish: 저장할 때마다 바로 올린다. 홈페이지 서버도 같은 저장소에 올리므로 파일을 합치지 않고,
+// 늘 저장소의 최신 상태에서 다시 시작해 더 찬 쪽만 남긴다.
+const publishing = process.argv.includes('--publish');
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const why = (e) => String(e.stderr || e.message).trim().split('\n')[0];
+const fresh = new Map(); // 이번 실행에서 받은 회차
+
+/** 새로 받은 자료를 저장한다(--publish면 바로 올린다). 저장소에 이미 같거나 더 찬 자료가 있으면 false */
+async function store(n, r) {
+  if (!publishing) { save(n, r); return true; }
+  fresh.set(n, r);
+  for (let i = 1; ; i++) {
+    try { git('fetch', '-q'); git('reset', '-q', '--hard', '@{u}'); } catch (e) { console.log(`  최신 상태 받기 실패: ${why(e)}`); }
+    const todo = [...fresh].filter(([k, v]) => isBetter(v, have(k)));
+    if (!todo.length) return false;
+    for (const [k, v] of todo) save(k, v);
+    git('add', '-A', 'data');
+    git('commit', '-q', '-m', `auto: ${n}회차 ${STAGE[levelOf(r)]} 갱신`);
+    try { git('push', '-q'); return true; } catch (e) {
+      if (i < 3) continue;
+      console.log(`::warning title=바로 올리기 실패::${why(e)} (끝날 때 다시 올립니다)`);
+      return true;
+    }
+  }
+}
 
 async function verify(n) {
   const near = (a, b) => (typeof a === 'number' && typeof b === 'number' && !Number.isInteger(a) ? Math.abs(a - b) < 1e-4 : a === b);
@@ -148,52 +213,39 @@ async function verify(n) {
 }
 
 async function refresh() {
-  const idxPath = path.join(ENR, 'index.json');
-  const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
-  const set = new Set(idx.rounds);
   const wait = process.argv.includes('--wait');
   const started = Date.now();
   const last = lastDrawn();
   const to = drawnAt(last + 1) - started <= PEEK_BEFORE ? last + 1 : last;
   const late = [];
-  const changed = new Set();
+  let changed = 0;
 
-  for (let n = Math.min(Math.max(...set) + 1, last - LOOK_BACK + 1); n <= to; n++) {
-    let old = set.has(n) && fs.existsSync(fileOf(n)) ? read(n) : null;
-    let gotAt = null; // 이번 실행에서 번호를 받은 시각
-    while (!old || !complete(old)) {
+  for (let n = Math.min(Math.max(...readIndex().rounds) + 1, last - LOOK_BACK + 1); n <= to; n++) {
+    let old = have(n);
+    let gotAt = null; // 이번 실행에서 마지막으로 새 자료를 받은 시각
+    while (levelOf(old) < 3) {
       const got = await load(n);
-      if (got && (!old || got.r.topStores.length > old.topStores.length)) {
-        if (!old) gotAt = Date.now();
-        old = got.r;
-        // 판매점이 비어 있으면 자동·수동 수도 비워 둔다. 앱은 이 칸이 비어 있어야 나중에 다시 받아 간다.
-        if (!complete(old) && !old.topStores.length) delete old.methodCounts;
-        save(n, old);
-        set.add(n);
-        changed.add(n);
-        console.log(`::notice title=${n}회차 저장(${got.name})::${old.nums.join(', ')} + ${old.bonus}, 1등 판매점 ${old.topStores.length}곳`);
-        if (old.date !== drawDate(n)) console.log(`::warning title=${n}회차 추첨일이 평소와 다름::${old.date}`);
-        continue;
+      if (got && isBetter(got.r, old)) {
+        const stored = await store(n, got.r);
+        old = stored ? got.r : have(n);
+        gotAt = Date.now();
+        if (stored) {
+          changed++;
+          console.log(`::notice title=${n}회차 ${STAGE[levelOf(old)]} 저장(${got.name}) ${kst()}::${old.nums.join(', ')} + ${old.bonus}, 1등 판매점 ${old.topStores.length}곳`);
+          if (old.date !== drawDate(n)) console.log(`::warning title=${n}회차 추첨일이 평소와 다름::${old.date}`);
+        }
+        if (levelOf(old) === 3) break;
       }
       const now = Date.now();
-      const keep = old
-        ? gotAt !== null && now - gotAt < STORES_WAIT
-        : drawnAt(n) - now <= WAIT_BEFORE && now - drawnAt(n) < WAIT_AFTER;
+      const since = now - drawnAt(n);
+      const keep = (since >= -WAIT_BEFORE && since < WAIT_AFTER) || (gotAt !== null && now - gotAt < STAGE_WAIT);
       if (!wait || !keep || now - started > RUN_LIMIT) break;
-      await sleep(now < drawnAt(n) ? Math.min(POLL_EARLY, drawnAt(n) - now) : POLL);
+      await sleep(!old && since < 0 ? Math.min(POLL_EARLY, -since) : POLL);
     }
     if (!old && Date.now() - drawnAt(n) > LATE_AFTER) late.push(n);
   }
 
-  if (changed.size) {
-    idx.rounds = [...set].sort((a, b) => b - a);
-    idx.updatedAt = new Date().toISOString();
-    idx.source = 'dhlottery official, smok95/lotto mirror';
-    fs.writeFileSync(idxPath, JSON.stringify(idx));
-    console.log(`갱신 완료: ${changed.size}개 (최신 ${idx.rounds[0]})`);
-  } else {
-    console.log('새 회차 없음.');
-  }
+  console.log(changed ? `갱신 완료 (최신 ${readIndex().rounds[0]})` : '새 회차 없음.');
   if (late.length) {
     console.log(`::error title=당첨번호를 못 받음::${late.join(', ')}회차가 공식 사이트와 미러 어디에서도 안 받아집니다`);
     process.exitCode = 1;

@@ -35,20 +35,23 @@ jobs:
         if: github.event_name == 'push'
         run: node scripts/refresh-enriched.mjs --verify=1255
 
-      - name: Refresh enriched
-        run: node scripts/refresh-enriched.mjs --wait
-
-      - name: Commit and push
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+      - name: Set git name
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "변경 없음."
+
+      # 번호, 당첨금, 판매점이 나오는 대로 바로 올린다(--publish). 시험용 가지에서는 올리지 않는다.
+      - name: Refresh enriched
+        run: node scripts/refresh-enriched.mjs --wait ${{ github.ref == 'refs/heads/main' && '--publish' || '' }}
+
+      - name: Commit and push leftovers
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        run: |
+          git add -A data
+          git diff --cached --quiet || git commit -m "auto: 당첨번호 갱신 $(date -u +%Y-%m-%d)"
+          if [ "$(git rev-list --count @{u}..HEAD)" = 0 ]; then
+            echo "남은 것 없음."
           else
-            git commit -m "auto: 당첨번호 갱신 $(date -u +%Y-%m-%d)"
-            # 겹쳐 돈 다른 실행이 먼저 올렸으면 그 위에 얹는다
             git pull --rebase -X theirs
             git push
           fi

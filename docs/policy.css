@@ -1,0 +1,74 @@
+/* 개인정보처리방침 v1.9부터 쓰는 모양. style.css 위에 얹는다(옛 판과 이용약관은 그대로 둔다) */
+.policy { background: #eef2fb; word-break: keep-all; overflow-wrap: break-word; }
+.policy .container { max-width: 840px; padding: 24px 16px 64px; }
+.policy p, .policy li, .policy h1, .policy h2, .policy h3, .policy th { text-wrap: pretty; }
+.policy .nb { white-space: nowrap; }
+.policy .nav-back { font-size: 15px; }
+.policy header.page-header { margin-bottom: 8px; padding-bottom: 0; border: 0; }
+.policy header.page-header h1 { font-size: 30px; line-height: 1.3; }
+.policy .meta { background: none; border: 0; padding: 0; text-align: center; font-size: 15px; color: var(--fg-muted); margin-bottom: 22px; }
+.policy .meta .bar { color: #b6bfd0; margin: 0 6px; }
+
+/* 칸 */
+.policy section, .policy .toc, .policy .news { background: #fff; border: 1px solid #dbe2f0; border-radius: 18px; padding: 26px 28px; margin: 0 0 16px; }
+.policy .news { background: #fff7de; border-color: #f0d68f; }
+.policy .news .lab { font-size: 20px; line-height: 1.4; margin: 0 0 14px; text-align: center; color: var(--fg); }
+.policy .news .t, .policy .news .t tr { border-color: #ecd59a; }
+.policy .news > p:not(.lab) { margin: 3px 0 0; font-size: 15px; line-height: 1.6; color: var(--fg-muted); }
+.policy .news .t + p { margin-top: 14px !important; }
+.policy .lead { font-size: 16px; line-height: 1.7; margin: 22px 4px; }
+
+/* 목차 */
+.policy .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: n; columns: 2; column-gap: 28px; }
+.policy .toc li { counter-increment: n; display: grid; grid-template-columns: 30px 1fr; padding: 6px 0; font-size: 16px; line-height: 1.45; break-inside: avoid; }
+.policy .toc li::before { content: counter(n); color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.policy .toc a { color: var(--fg); }
+
+/* 항 */
+.policy section h2 { font-size: 22px; line-height: 1.35; margin: 0 0 16px; }
+.policy section h2 .n { color: var(--accent); }
+.policy section h3 { font-size: 18px; line-height: 1.4; font-weight: 800; letter-spacing: -.01em; margin: 44px 0 14px; padding: 10px 14px; background: var(--accent-soft); border-radius: 10px; }
+.policy section h2 + h3 { margin-top: 0; }
+.policy section p, .policy section ul { font-size: 16px; line-height: 1.65; margin: 0; }
+.policy section p + p { margin-top: 6px; }
+.policy section .lab { margin: 28px 0 10px; }
+.policy section h2 + .lab, .policy section h3 + .lab { margin-top: 0; }
+.policy section ul { padding-left: 18px; }
+.policy section li { margin: 0 0 7px; }
+
+/* 표: 왼쪽 이름, 오른쪽 내용 */
+.policy .t { width: 100%; border-collapse: collapse; border-top: 1px solid var(--border); margin: 0; }
+.policy .t tr { border-bottom: 1px solid var(--border); }
+.policy .t th { width: 196px; text-align: left; vertical-align: top; padding: 13px 20px 13px 0; font-size: 16px; line-height: 1.6; font-weight: 700; color: var(--fg); }
+.policy .t td { vertical-align: top; padding: 13px 0; color: var(--fg-muted); }
+.policy .t td p { font-size: 16px; line-height: 1.6; margin: 0; }
+.policy .t td p + p { margin-top: 6px; }
+.policy section .t + p:not(.lab), .policy section p + .t, .policy section p + ul, .policy section ul + p { margin-top: 14px; }
+.policy section .lab + .t, .policy section .lab + ul { margin-top: 0; }
+.policy .i { display: grid; grid-template-columns: 92px 1fr; }
+.policy .i strong { font-weight: 600; color: var(--fg-faint); }
+.policy .t a, .policy .i span { overflow-wrap: anywhere; }
+.policy section .t:last-child tr:last-child { border-bottom: 0; }
+/* 이름이 긴 표는 이름을 위에 둔다 */
+.policy .top th, .policy .top td { display: block; width: auto; padding-right: 0; }
+.policy .top th { padding-bottom: 6px; }
+.policy .top td { padding-top: 0; }
+.policy footer.page-footer { font-size: 15px; margin-top: 28px; border: 0; }
+
+@media (max-width: 640px) {
+  .policy .container { padding: 20px 12px 48px; }
+  .policy section, .policy .toc, .policy .news { padding: 22px 18px; }
+  .policy .toc ol { columns: 1; }
+  .policy .t:not(.s) th, .policy .t:not(.s) td { display: block; width: auto; padding-right: 0; }
+  .policy .t:not(.s) th { padding-bottom: 3px; }
+  .policy .t:not(.s) td { padding-top: 0; }
+  .policy .s th { width: 84px; }
+  .policy .i { grid-template-columns: 74px 1fr; }
+}
+@media (max-width: 359px) { .policy .i { display: block; } .policy .i strong { display: block; } }
+@media (prefers-color-scheme: dark) {
+  .policy { background: var(--bg); }
+  .policy section, .policy .toc { background: var(--bg-card); border-color: var(--border); }
+  .policy .news { background: #241d0e; border-color: #54431d; }
+  .policy .news .t, .policy .news .t tr { border-color: #54431d; }
+}

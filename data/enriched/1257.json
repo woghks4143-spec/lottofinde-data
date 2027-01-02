@@ -1,0 +1,125 @@
+{
+  "round": 1257,
+  "date": "2027-01-02",
+  "nums": [
+    3,
+    6,
+    15,
+    25,
+    35,
+    42
+  ],
+  "bonus": 21,
+  "firstWinAmount": 3171148650,
+  "firstWinners": 10,
+  "totalSales": 133558274000,
+  "prizes": {
+    "first": {
+      "amount": 3171148650,
+      "winners": 10
+    },
+    "second": {
+      "amount": 69542734,
+      "winners": 76
+    },
+    "third": {
+      "amount": 1345875,
+      "winners": 3927
+    },
+    "fourth": {
+      "amount": 50000,
+      "winners": 187138
+    },
+    "fifth": {
+      "amount": 5000,
+      "winners": 3028051
+    }
+  },
+  "methodCounts": {
+    "auto": 9,
+    "manual": 1,
+    "mixed": 0
+  },
+  "topStores": [
+    {
+      "rank": 1,
+      "name": "룰루복권",
+      "address": "부산 강서구 화전산단4로6번길 6 101호",
+      "method": "auto",
+      "lat": 35.110843,
+      "lng": 128.87859
+    },
+    {
+      "rank": 1,
+      "name": "커피로또",
+      "address": "대전 대덕구 석봉로38번길 67",
+      "method": "auto",
+      "lat": 36.444271,
+      "lng": 127.426003
+    },
+    {
+      "rank": 1,
+      "name": "상신복권판매점&셀프카페",
+      "address": "경기 화성시 만세구 신광길 21 102호",
+      "method": "auto",
+      "lat": 37.104243,
+      "lng": 126.90308
+    },
+    {
+      "rank": 1,
+      "name": "아신로또",
+      "address": "경기 양평군 경강로 1434 1층",
+      "method": "auto",
+      "lat": 37.511423,
+      "lng": 127.44428
+    },
+    {
+      "rank": 1,
+      "name": "㈜현대택배권선영업소",
+      "address": "경기 수원시 권선구 곡반정로 95-1 104호",
+      "method": "auto",
+      "lat": 37.236952,
+      "lng": 127.03017
+    },
+    {
+      "rank": 1,
+      "name": "드림로또",
+      "address": "강원 원주시 행구로 158 1층",
+      "method": "auto",
+      "lat": 37.342288,
+      "lng": 127.97341
+    },
+    {
+      "rank": 1,
+      "name": "대소원로또",
+      "address": "충북 충주시 중원대로 4373 휴게소내 컨테이너",
+      "method": "auto",
+      "lat": 36.973249,
+      "lng": 127.82358
+    },
+    {
+      "rank": 1,
+      "name": "드림로또",
+      "address": "전북 전주시 덕진구 소리로 198",
+      "method": "auto",
+      "lat": 35.858127,
+      "lng": 127.15354
+    },
+    {
+      "rank": 1,
+      "name": "행운로또",
+      "address": "경북 구미시 들성로 106 1층102호",
+      "method": "auto",
+      "lat": 36.1556,
+      "lng": 128.33375
+    },
+    {
+      "rank": 1,
+      "name": "복권천하명당(선산점)",
+      "address": "경북 구미시 남문로4길 19",
+      "method": "manual",
+      "lat": 36.241075,
+      "lng": 128.30372
+    }
+  ]
+}
